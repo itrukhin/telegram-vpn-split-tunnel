@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telegram через VPN hidemy.name — split tunneling</title>
+<style>
+  :root {
+    --text: #1f2328;
+    --muted: #5c6773;
+    --line: #d8dee4;
+    --accent: #0b5cad;
+    --accent-soft: #eaf2fb;
+    --warn: #8a5a00;
+    --warn-soft: #fff8e5;
+    --danger: #a12020;
+    --danger-soft: #fdecec;
+    --ok: #1a7f37;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0 16px 64px;
+    font: 16px/1.65 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background: #f6f7f9;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .page {
+    max-width: 900px;
+    margin: 32px auto;
+    padding: 48px 56px 64px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .08), 0 8px 24px rgba(16, 24, 40, .06);
+  }
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: 32px;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+  }
+
+  h2 {
+    margin: 48px 0 16px;
+    padding-bottom: 8px;
+    font-size: 22px;
+    line-height: 1.3;
+    border-bottom: 2px solid var(--line);
+    scroll-margin-top: 16px;
+  }
+
+  h3 {
+    margin: 28px 0 10px;
+    font-size: 17px;
+  }
+
+  p { margin: 12px 0; }
+
+  a { color: var(--accent); }
+
+  ul, ol { margin: 12px 0; padding-left: 24px; }
+  li { margin: 6px 0; }
+
+  code {
+    padding: 2px 6px;
+    font: 13px/1.4 "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: #f0f2f5;
+    border-radius: 4px;
+    word-break: break-all;
+  }
+
+  pre {
+    margin: 16px 0;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font: 13px/1.5 "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: #f6f8fa;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  pre code {
+    padding: 0;
+    background: none;
+    word-break: normal;
+  }
+
+  .lead {
+    margin: 0 0 4px;
+    font-size: 17px;
+    color: var(--muted);
+  }
+
+  /* Оглавление */
+  .toc {
+    margin: 32px 0 8px;
+    padding: 20px 24px;
+    background: #fafbfc;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .toc-title {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .toc ol {
+    margin: 0;
+    padding-left: 20px;
+    columns: 2;
+    column-gap: 32px;
+  }
+
+  .toc li { margin: 4px 0; break-inside: avoid; }
+  .toc a { text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* Таблицы */
+  table {
+    width: 100%;
+    margin: 16px 0;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+    border: 1px solid var(--line);
+  }
+
+  th {
+    background: #f6f7f9;
+    font-weight: 600;
+  }
+
+  tbody tr:nth-child(even) { background: #fcfcfd; }
+
+  /* Выноски */
+  .callout {
+    margin: 20px 0;
+    padding: 14px 18px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 6px 6px 0;
+  }
+
+  .callout p:first-child { margin-top: 0; }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .callout.warn {
+    border-left-color: #d29b00;
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  .callout-title {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+
+  /* Шаги */
+  .steps { counter-reset: step; list-style: none; padding-left: 0; }
+
+  .steps > li {
+    position: relative;
+    margin: 14px 0;
+    padding-left: 42px;
+  }
+
+  .steps > li::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 28px;
+    text-align: center;
+    color: #fff;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  .footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    font-size: 14px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+  }
+
+  /* Печать */
+  @media print {
+    @page { margin: 16mm 14mm; }
+
+    body {
+      padding: 0;
+      font-size: 11pt;
+      background: #fff;
+      color: #000;
+    }
+
+    .page {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    h1 { font-size: 22pt; }
+    h2 { font-size: 15pt; page-break-after: avoid; }
+    h3 { page-break-after: avoid; }
+
+    .toc { page-break-after: always; }
+    .toc ol { columns: 2; }
+
+    table, .callout, .steps > li, pre {
+      page-break-inside: avoid;
+    }
+
+    a { color: #000; text-decoration: none; }
+    .site-link { background: none; padding: 0; }
+    .callout { background: none; border-left-width: 3px; }
+  }
+
+  @media (max-width: 720px) {
+    body { padding: 0 8px 40px; }
+    .page { margin: 12px auto; padding: 24px 18px 40px; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 19px; margin-top: 36px; }
+    .toc ol { columns: 1; }
+    table { font-size: 14px; }
+    th, td { padding: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Telegram через VPN hidemy.name — split tunneling (только Telegram через VPN)</h1>
+  <p class="lead">Настройка делает так, чтобы <strong>hidemy.name VPN 3.0</strong> всегда был подключён в фоне,
+  но через VPN шёл <strong>только Telegram</strong>, а весь остальной трафик шёл напрямую. Ручной полный VPN
+  (hidemy.name VPN 2.0) при этом остаётся отдельным ярлыком и не затрагивается.</p>
+  <p class="lead">Проверено на Windows 10/11, hidemy.name VPN 3.0 (версия 3.3.300.0).</p>
+
+  <div class="toc">
+    <p class="toc-title">Содержание</p>
+    <ol>
+      <li><a href="#s1">Как это работает</a></li>
+      <li><a href="#s2">Требования</a></li>
+      <li><a href="#s3">Подготовка</a></li>
+      <li><a href="#s4">Найти user.config</a></li>
+      <li><a href="#s5">Правки user.config</a></li>
+      <li><a href="#s6">Правка шаблона OpenVPN</a></li>
+      <li><a href="#s7">Обход бага с пробелом</a></li>
+      <li><a href="#s8">Запуск и проверка</a></li>
+      <li><a href="#s9">Автозапуск без UAC</a></li>
+      <li><a href="#s10">Как выключить настройку</a></li>
+      <li><a href="#s11">Ручной VPN 2.0</a></li>
+      <li><a href="#s12">Частые проблемы</a></li>
+      <li><a href="#s13">Скрипт автоматической настройки</a></li>
+    </ol>
+  </div>
+
+  <!-- 1 -->
+  <h2 id="s1">1. Как это работает (кратко)</h2>
+
+  <ul>
+    <li>Встроенный split tunneling в VPN 3.0 (3.3.300.0) <strong>отключён разработчиком</strong> — в логе
+    <code>SplitTunnelAppProvider: disabled for diagnostics, skipping initialization</code>. Поэтому настройки
+    <code>SplitTunnelIpAddressesJson</code> сами по себе маршрутов не дают.</li>
+    <li>Значит, split tunneling делается <strong>на уровне OpenVPN</strong>: в шаблоне
+    <code>C:\Program Files\hidemy.name VPN 3.0\OpenVPN\template_config.ovpn</code> убирается
+    <code>redirect-gateway def1</code> (он прокидывает через VPN весь интернет) и вместо него добавляются
+    маршруты <code>route ... vpn_gateway</code> только для подсетей Telegram.</li>
+    <li>Дополнительно правится <code>user.config</code> (Autoconnect, MinimizeOnConnect, CIDR-списки Telegram)
+    и обходится баг с ведущим пробелом в имени сертификата (см. раздел 7).</li>
+  </ul>
+
+  <p>Итоговая схема:</p>
+
+  <pre><code>Telegram (149.154.160.0/20, 91.108.x.x, ...)  --&gt;  VPN-туннель (TAP)  --&gt;  сервер hidemy.name
+Всё остальное (сайты, другие приложения)       --&gt;  Ethernet напрямую (реальный IP)</code></pre>
+
+  <!-- 2 -->
+  <h2 id="s2">2. Требования</h2>
+
+  <ul>
+    <li>Windows 10/11, учётная запись с правами <strong>администратора</strong>.</li>
+    <li>Установлен <strong>hidemy.name VPN 3.0</strong> (проверено на 3.3.300.0; путь установки по умолчанию
+    <code>C:\Program Files\hidemy.name VPN 3.0\</code>).</li>
+    <li>Аккаунт hidemy.name (вход в приложении), действующая подписка.</li>
+    <li>Telegram установлен (путь приложения не важен — split tunneling идёт по IP-подсетям).</li>
+  </ul>
+
+  <!-- 3 -->
+  <h2 id="s3">3. Подготовка (перед правками)</h2>
+
+  <ol class="steps">
+    <li>Установите и запустите VPN 3.0, войдите в аккаунт.</li>
+    <li><strong>Подключитесь один раз вручную</strong> — приложение сгенерирует сертификаты и <code>user.config</code>.</li>
+    <li><strong>Полностью закройте VPN 3.0</strong> (трей → Выход / завершить процесс). Все правки делаются
+    при закрытом приложении, иначе оно перезапишет <code>user.config</code> при сохранении настроек.</li>
+  </ol>
+
+  <!-- 4 -->
+  <h2 id="s4">4. Шаг 1. Найти и скопировать user.config</h2>
+
+  <p>Файл настроек лежит здесь (путь с хэшем и версией):</p>
+
+  <pre><code>%LOCALAPPDATA%\hidemy.name_VPN_3.0\hidemy.name_VPN_3.0_Path_&lt;хэш&gt;\&lt;версия&gt;\user.config</code></pre>
+
+  <p>Найти его можно PowerShell-командой:</p>
+
+  <pre><code>Get-ChildItem "$env:LOCALAPPDATA\hidemy.name_VPN_3.0" -Recurse -Filter "user.config" |
+  Select-Object FullName</code></pre>
+
+  <p>Сделайте резервную копию:</p>
+
+  <pre><code>Copy-Item "&lt;путь к user.config&gt;" "&lt;путь к user.config&gt;.bak" -Force</code></pre>
+
+  <!-- 5 -->
+  <h2 id="s5">5. Шаг 2. Правки user.config</h2>
+
+  <p>Откройте <code>user.config</code> в редакторе (Блокнот / VS Code) и внесите:</p>
+
+  <h3>5.1. Autoconnect — автоподключение при запуске</h3>
+
+  <pre><code>&lt;setting name="Autoconnect" serializeAs="String"&gt;
+    &lt;value&gt;1&lt;/value&gt;
+&lt;/setting&gt;</code></pre>
+
+  <h3>5.2. MinimizeOnConnect — сворачиваться в трей при подключении</h3>
+
+  <p>Если настройки нет — добавьте блок перед <code>&lt;/hidemy.name_VPN.Properties.Settings&gt;</code>:</p>
+
+  <pre><code>&lt;setting name="MinimizeOnConnect" serializeAs="String"&gt;
+    &lt;value&gt;True&lt;/value&gt;
+&lt;/setting&gt;</code></pre>
+
+  <h3>5.3. OpenVpnConfigFileNamesJson — убрать ведущий пробел в ключе</h3>
+
+  <p>Это причина падения OpenVPN с ошибкой <code>Unrecognized option ... cert</code>:</p>
+
+  <pre><code>было:  {" &lt;CODE&gt;":["in_ca.crt","in_&lt;CODE&gt;.crt","in_&lt;CODE&gt;.key"]}
+стало: {"&lt;CODE&gt;":["in_ca.crt","in_&lt;CODE&gt;.crt","in_&lt;CODE&gt;.key"]}</code></pre>
+
+  <p>где <code>&lt;CODE&gt;</code> — <strong>ваш код</strong> (число из ключа; оно же видно в именах файлов
+  <code>in_&lt;КОД&gt;.crt</code> в рабочем каталоге, см. раздел 7).</p>
+
+  <div class="callout warn">
+    <span class="callout-title">Важно</span>
+    <p>Приложение может вернуть пробел обратно при сохранении настроек. Это не страшно —
+    обходной путь описан в разделе 7 (он и так делается в любом случае).</p>
+  </div>
+
+  <h3>5.4. Списки подсетей Telegram</h3>
+
+  <p>Для совместимости и на случай включения встроенного split tunneling в будущих версиях —
+  добавьте, если настроек нет:</p>
+
+  <pre><code>&lt;setting name="SplitTunnelIpAddressesJson" serializeAs="String"&gt;
+    &lt;value&gt;["91.108.4.0/22","91.108.8.0/22","91.108.12.0/22","91.108.16.0/22","91.108.20.0/22","91.108.56.0/22","91.105.192.0/23","149.154.160.0/20","185.76.151.0/24"]&lt;/value&gt;
+&lt;/setting&gt;
+&lt;setting name="SplitTunnelIpIncludeMode" serializeAs="String"&gt;
+    &lt;value&gt;True&lt;/value&gt;
+&lt;/setting&gt;
+&lt;setting name="SplitTunnelAppPathsJson" serializeAs="String"&gt;
+    &lt;value&gt;[]&lt;/value&gt;
+&lt;/setting&gt;</code></pre>
+
+  <!-- 6 -->
+  <h2 id="s6">6. Шаг 3. Правка шаблона OpenVPN (главное)</h2>
+
+  <p>Файл: <code>C:\Program Files\hidemy.name VPN 3.0\OpenVPN\template_config.ovpn</code>
+  (нужны права администратора).</p>
+
+  <ol class="steps">
+    <li>Сделайте копию:
+      <pre><code>Copy-Item "C:\Program Files\hidemy.name VPN 3.0\OpenVPN\template_config.ovpn" `
+          "C:\Program Files\hidemy.name VPN 3.0\OpenVPN\template_config.ovpn.bak" -Force</code></pre>
+    </li>
+    <li>Найдите блок:
+      <pre><code>#remove to use your ISP's gateway
+redirect-gateway def1</code></pre>
+    </li>
+    <li>Замените его на (маршруты только для подсетей Telegram через VPN-шлюз):
+      <pre><code>#split tunneling: do not redirect the default gateway, route only Telegram CIDRs through VPN
+pull-filter ignore "redirect-gateway"
+route 91.108.4.0 255.255.252.0 vpn_gateway
+route 91.108.8.0 255.255.252.0 vpn_gateway
+route 91.108.12.0 255.255.252.0 vpn_gateway
+route 91.108.16.0 255.255.252.0 vpn_gateway
+route 91.108.20.0 255.255.252.0 vpn_gateway
+route 91.108.56.0 255.255.252.0 vpn_gateway
+route 91.105.192.0 255.255.254.0 vpn_gateway
+route 149.154.160.0 255.255.240.0 vpn_gateway
+route 185.76.151.0 255.255.255.0 vpn_gateway</code></pre>
+    </li>
+    <li>Возьмите <code>ca</code>, <code>cert</code>, <code>key</code> в кавычки (обход бага с пробелом в имени сертификата):
+      <pre><code>ca "in_ca.crt"
+cert "in_%CODE%.crt"
+key "in_%CODE%.key"</code></pre>
+    </li>
+  </ol>
+
+  <!-- 7 -->
+  <h2 id="s7">7. Шаг 4. Обходной путь бага с пробелом в имени сертификата</h2>
+
+  <p>В рабочем каталоге <code>C:\ProgramData\hidemy.name VPN 3.0\v3.3.300\</code> лежат сертификаты:
+  <code>in_ca.crt</code>, <code>in_&lt;КОД&gt;.crt</code>, <code>in_&lt;КОД&gt;.key</code>.</p>
+
+  <p>Если в <code>user.config</code> ключ с ведущим пробелом (<code>" &lt;КОД&gt;"</code>), приложение генерирует конфиг с
+  <code>cert "in_ &lt;КОД&gt;.crt"</code> и <code>key "in_ &lt;КОД&gt;.key"</code> (с пробелом). Чтобы OpenVPN не падал, создайте
+  копии сертификатов с пробелом в имени:</p>
+
+  <pre><code>$dir  = 'C:\ProgramData\hidemy.name VPN 3.0\v3.3.300'
+$code = '&lt;YOUR_CODE&gt;'   # ваш код из user.config / из имён файлов in_&lt;КОД&gt;.crt
+
+Copy-Item "$dir\in_$code.crt" "$dir\in_ $code.crt" -Force
+Copy-Item "$dir\in_$code.key" "$dir\in_ $code.key" -Force</code></pre>
+
+  <div class="callout warn">
+    <span class="callout-title">Важно</span>
+    <p>Имена файлов с пробелом в PowerShell обязательно берите в кавычки.
+    Если ключ в <code>user.config</code> без пробела — шаг не обязателен, но копии не помешают.</p>
+  </div>
+
+  <!-- 8 -->
+  <h2 id="s8">8. Шаг 5. Запуск и проверка</h2>
+
+  <ol class="steps">
+    <li>Запустите VPN 3.0 <strong>от имени администратора</strong> (правый клик по ярлыку →
+    «Запуск от имени администратора»).</li>
+    <li>Дождитесь подключения (значок в трее → «Подключено»).</li>
+    <li>Проверки (PowerShell от администратора):
+      <pre><code># 1) нет маршрута по умолчанию через VPN (должно быть пусто / только Ethernet)
+route print -4 | Select-String '0\.0\.0\.0|128\.0\.0\.0'
+
+# 2) Telegram через VPN, остальное напрямую
+Find-NetRoute -RemoteIPAddress 149.154.167.50   # должен показать TAP-интерфейс (VPN)
+Find-NetRoute -RemoteIPAddress 8.8.8.8          # должен показать Ethernet
+
+# 3) внешний IP должен быть реальным (не VPN)
+Invoke-RestMethod 'https://api.ipify.org?format=json'</code></pre>
+    </li>
+    <li>В логе <code>C:\ProgramData\hidemy.name VPN 3.0\v3.3.300\hidemy.name_VPN.log</code> после подключения
+    должно быть <code>CONNECTED</code>. Строка <code>SplitTunnelAppProvider: disabled for diagnostics</code> —
+    <strong>это нормально</strong> для версии 3.3.300.0 (встроенный split tunneling отключён, мы используем
+    маршрутный).</li>
+  </ol>
+
+  <p>Признак ошибки <code>Unrecognized option ... cert</code> в <code>OpenVPN.log</code> означает, что раздел 6 (кавычки)
+  или раздел 7 (копии сертификатов с пробелом) не сделаны.</p>
+
+  <!-- 9 -->
+  <h2 id="s9">9. Шаг 6. Автозапуск при входе в систему без UAC</h2>
+
+  <p>Запустите PowerShell <strong>от администратора</strong> и выполните (подставьте свой логин):</p>
+
+  <pre><code>$action    = New-ScheduledTaskAction -Execute 'C:\Program Files\hidemy.name VPN 3.0\hidemy.name VPN 3.0.exe' -WorkingDirectory 'C:\Program Files\hidemy.name VPN 3.0'
+$trigger   = New-ScheduledTaskTrigger -AtLogOn -User '&lt;YOUR_LOGIN&gt;'   # ваш логин
+$principal = New-ScheduledTaskPrincipal -UserId '&lt;YOUR_LOGIN&gt;' -LogonType Interactive -RunLevel Highest
+$settings  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 0)
+
+Register-ScheduledTask -TaskName 'hidemy.name VPN 3.0 AutoStart' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force</code></pre>
+
+  <p>Проверка:</p>
+
+  <pre><code>Get-ScheduledTask -TaskName 'hidemy.name VPN 3.0 AutoStart'   # State: Ready</code></pre>
+
+  <p>Перезагрузитесь и убедитесь, что VPN поднялся сам, без запроса UAC.</p>
+
+  <!-- 10 -->
+  <h2 id="s10">10. Как выключить настройку (вернуть полный VPN 3.0)</h2>
+
+  <p>Чтобы VPN 3.0 снова перекрывал весь интернет:</p>
+
+  <ol class="steps">
+    <li>Полностью закройте VPN 3.0.</li>
+    <li>Удалите задачу автозапуска:
+      <pre><code>Unregister-ScheduledTask -TaskName 'hidemy.name VPN 3.0 AutoStart' -Confirm:$false</code></pre>
+    </li>
+    <li>Восстановите шаблон OpenVPN из копии:
+      <pre><code>Copy-Item "C:\Program Files\hidemy.name VPN 3.0\OpenVPN\template_config.ovpn.bak" `
+          "C:\Program Files\hidemy.name VPN 3.0\OpenVPN\template_config.ovpn" -Force</code></pre>
+      (или вручную: верните <code>redirect-gateway def1</code> вместо блока split tunneling; кавычки у
+      <code>ca</code>/<code>cert</code>/<code>key</code> можно оставить — они не мешают).
+    </li>
+    <li>(Необязательно) восстановите <code>user.config</code> из копии:
+      <pre><code>Copy-Item "&lt;путь к user.config&gt;.bak" "&lt;путь к user.config&gt;" -Force</code></pre>
+    </li>
+    <li>Запустите VPN 3.0 — он снова перекроет весь интернет (внешний IP станет VPN).</li>
+  </ol>
+
+  <!-- 11 -->
+  <h2 id="s11">11. Ручной полный VPN (hidemy.name VPN 2.0)</h2>
+
+  <ul>
+    <li>VPN 2.0 настройкой <strong>не затронут</strong> — ярлык на рабочем столе, работает как полный VPN.</li>
+    <li>⚠️ <strong>Не запускайте VPN 2.0 и VPN 3.0 одновременно</strong> — будет конфликт маршрутов.</li>
+    <li>Порядок переключения:
+      <ol>
+        <li>Для полного VPN: выйдите из VPN 3.0 (трей → Выход / завершить процесс).</li>
+        <li>Запустите hidemy.name VPN 2.0 ярлыком и включите его вручную.</li>
+      </ol>
+    </li>
+  </ul>
+
+  <!-- 12 -->
+  <h2 id="s12">12. Частые проблемы</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Симптом</th>
+        <th>Причина</th>
+        <th>Решение</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>Unrecognized option ... cert</code> в <code>OpenVPN.log</code></td>
+        <td>ведущий пробел в <code>OpenVpnConfigFileNamesJson</code></td>
+        <td>кавычки в шаблоне (раздел 6) + копии сертификатов с пробелом (раздел 7)</td>
+      </tr>
+      <tr>
+        <td>Весь трафик идёт через VPN</td>
+        <td>не убран <code>redirect-gateway def1</code></td>
+        <td>повторите раздел 6</td>
+      </tr>
+      <tr>
+        <td>Telegram не через VPN</td>
+        <td>нет маршрутов Telegram / не запущен от администратора</td>
+        <td>разделы 6–7, запуск от администратора</td>
+      </tr>
+      <tr>
+        <td>Ошибка <code>0x800702E4</code> при переименовании TAP-адаптера</td>
+        <td>нет прав на переименование</td>
+        <td>не критично, на работу не влияет</td>
+      </tr>
+      <tr>
+        <td><code>SplitTunnelAppProvider: disabled for diagnostics</code> в логе</td>
+        <td>встроенный split tunneling отключён в 3.3.300.0</td>
+        <td>это нормально, используется маршрутный split tunneling</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 13 -->
+  <h2 id="s13">13. Приложение: скрипт автоматической настройки</h2>
+
+  <p>В папке <code>docs</code> лежит скрипт <code>telegram-vpn-split-tunnel-setup.ps1</code>, который выполняет разделы
+  4–9 автоматически (нужны права администратора). Запуск:</p>
+
+  <pre><code>powershell -ExecutionPolicy Bypass -File .\telegram-vpn-split-tunnel-setup.ps1</code></pre>
+
+  <p>Скрипт сам найдёт <code>user.config</code>, исправит настройки, пропатчит шаблон OpenVPN, создаст копии
+  сертификатов с пробелом, зарегистрирует задачу автозапуска и выведет проверку маршрутов.</p>
+
+  <p>Откат настройки (вернуть полный VPN 3.0):</p>
+
+  <pre><code>powershell -ExecutionPolicy Bypass -File .\telegram-vpn-split-tunnel-setup.ps1 -Uninstall</code></pre>
+
+  <div class="footer">
+    Инструкция составлена по результатам настройки на ПК с hidemy.name VPN 3.0 (3.3.300.0), декабрь 2026.
+  </div>
+
+</div>
+</body>
+</html>
